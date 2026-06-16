@@ -325,6 +325,10 @@ details.acc[open]>summary::after{transform:rotate(180deg);}
 .sku-fn .t{font-size:12.5px;font-weight:700;color:var(--ink);line-height:1.15;}
 .sku-fn .s{font-size:9.5px;color:var(--ink-soft);line-height:1.2;margin-top:1px;}
 .sku-fn:active{transform:scale(.97);}
+.stk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px;}
+.stk-cell{position:relative;aspect-ratio:1/1;border:none;border-radius:12px;overflow:hidden;background:var(--bg);box-shadow:var(--raise-sm);cursor:pointer;padding:0;}
+.stk-cell:active{transform:scale(.97);}
+.stk-badge{position:absolute;bottom:6px;left:6px;background:rgba(0,0,0,.55);color:#fff;font-size:9px;padding:2px 6px;border-radius:6px;}
 .planset-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;}
 .planset{display:inline-flex;align-items:center;gap:6px;border:none;border-radius:12px;background:var(--surface);box-shadow:var(--raise-sm);padding:8px 12px;font-size:12.5px;font-weight:700;color:var(--ink);cursor:pointer;}
 .planset.on{background:linear-gradient(150deg,var(--pink-hi),var(--pink));color:#fff;box-shadow:0 4px 14px var(--pink-glow);}
@@ -608,7 +612,7 @@ body.dark .stgl.on{background:linear-gradient(150deg,#3a2330,#2c1a24);}
     <div style="text-align:center;font-size:34px;margin-bottom:6px;"><svg viewBox="0 0 24 24" fill="none" stroke="var(--pink)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="width:40px;height:40px;"><path d="M8 13V7a1.4 1.4 0 0 1 2.8 0v5m0-1V5.5a1.4 1.4 0 0 1 2.8 0V11m0-1.5a1.4 1.4 0 0 1 2.8 0V13c0 3.3-2.2 6-5.6 6-2 0-3.3-1-4.3-2.6l-2-3.2a1.4 1.4 0 0 1 2.2-1.7L8 13"/></svg></div>
     <div style="font-size:18px;font-weight:700;text-align:center;margin-bottom:4px;">ตั้งชื่อที่จะใช้ในแอป</div>
     <div style="font-size:12px;color:var(--ink-soft);text-align:center;margin-bottom:18px;">ตั้งครั้งเดียวพอ · ชื่อนี้จะแสดงในแอปของคุณ</div>
-    <div class="field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><input id="nameInput" placeholder="ชื่อของคุณ เช่น สุภาศิลป์" maxlength="40" onkeydown="if(event.key==='Enter')saveName()"></div>
+    <div class="field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><input id="nameInput" placeholder="ชื่อของคุณ" maxlength="40" onkeydown="if(event.key==='Enter')saveName()"></div>
     <button class="btn primary" style="width:100%;" onclick="saveName()">บันทึกชื่อ</button>
   </div></div>
 
@@ -746,6 +750,12 @@ body.dark .stgl.on{background:linear-gradient(150deg,#3a2330,#2c1a24);}
     <button class="chip" style="margin-top:12px;width:100%;" onclick="closeModal('planSetModal')">ปิด</button>
   </div></div>
 
+  <div class="modal" id="stockModal"><div class="box" style="max-width:560px;width:94vw;">
+    <div style="font-size:18px;font-weight:700;margin-bottom:14px;">คลังภาพ / วิดีโอ</div>
+    <div id="stockBody"></div>
+    <button class="chip" style="margin-top:12px;width:100%;" onclick="closeModal('stockModal')">ปิด</button>
+  </div></div>
+
   <div class="modal" id="siteModal"><div class="box" style="max-width:420px;width:92vw;">
     <div style="font-size:18px;font-weight:700;margin-bottom:14px;">งาน / ไซต์</div>
     <div id="siteBody"></div>
@@ -834,27 +844,8 @@ function confirmPdfDownload(){closeModal('pdfPreviewModal');exportHTMLToPDF(pdfP
 /* ============ CONNECTED STATE (Lead→Profit) ============ */
 var state={
   role:"owner", userName:"",
-  project:{name:"รีโนเวตทาวน์โฮม 3 ชั้น",client:"คุณภัทรพล",type:"residence",area:240,budget:1850000,progress:62,margin:18,
-    stage:6, // index in chain
-    revenue:[42,55,61,58,74,88,80],
-    boq:[
-      {id:1,cat:"งานรื้อถอน",name:"รื้อถอนผนัง+พื้นเดิม",mat:0,labor:65000,qty:1,unit:"งาน"},
-      {id:2,cat:"งานผนัง",name:"ผนังเบา + ฉาบเรียบ",mat:128000,labor:74000,qty:1,unit:"งาน"},
-      {id:3,cat:"งานพื้น",name:"กระเบื้องพอร์ซเลน 60x120",mat:96000,labor:52000,qty:1,unit:"งาน"},
-      {id:4,cat:"งานสี",name:"สีรองพื้น+สีจริงทั้งหลัง",mat:38000,labor:46000,qty:1,unit:"งาน"},
-      {id:5,cat:"งาน built-in",name:"ครัวบิวท์อิน HPL",mat:185000,labor:60000,qty:1,unit:"ชุด"}
-    ],
-    tasks:[{t:"รื้อถอนชั้น 1",col:"done"},{t:"เดินระบบไฟใหม่",col:"doing"},{t:"ก่อผนังเบา",col:"doing"},{t:"ปูกระเบื้อง",col:"todo"},{t:"ติดตั้งครัว",col:"todo"},{t:"งานสี+เก็บงาน",col:"todo"}],
-    leads:[{id:1,n:"คุณวริษา",s:"คอนโด 1 ห้อง",col:"new"},{id:2,n:"บ.กรีนเวฟ",s:"ออฟฟิศ 200 ตร.ม.",col:"new"},{id:3,n:"คุณธนกร",s:"คาเฟ่",col:"talk"},{id:4,n:"คุณมินทร์",s:"บ้านเดี่ยว",col:"quote"},{id:5,n:"คุณภัทรพล",s:"ทาวน์โฮม 3 ชั้น",col:"won"}],
-    payments:[{t:"งวดมัดจำ 30%",amt:555000,paid:true},{t:"หลังอนุมัติแบบ 20%",amt:370000,paid:true},{t:"ตาม progress 30%",amt:555000,paid:false},{t:"ส่งมอบ 15%",amt:277500,paid:false},{t:"retention 5%",amt:92500,paid:false}]
-  },
-  materials:[
-    {id:1,cat:'floor',subName:"กระเบื้องพอร์ซเลน",n:"กระเบื้องพอร์ซเลน 60x120",brand:"SCG",unit:"ตร.ม.",cost:780,sell:980,size:"60x120 ซม.",spec:"ผิวด้าน กันลื่น R10",market:"โฮมโปร",sup:"SCG",photo:""},
-    {id:2,cat:'floor',subName:"กระเบื้องลายไม้",n:"กระเบื้องลายไม้ 20x120",brand:"Duragres",unit:"ตร.ม.",cost:520,sell:690,size:"20x120 ซม.",spec:"ลายไม้ ผิวด้าน",market:"Boonthavorn",sup:"Duragres",photo:""},
-    {id:3,cat:'builtin',subName:"HPL",n:"HPL ลายไม้โอ๊ค",brand:"Lamitak",unit:"แผ่น",cost:1450,sell:1850,size:"1220x2440 มม.",spec:"ผิวลายไม้ กันรอย",market:"ไม้อัดเจริญ",sup:"ไม้อัดเจริญ",photo:""},
-    {id:4,cat:'paint',subName:"สีทับหน้า",n:"สีน้ำ TOA SuperShield",brand:"TOA",unit:"ถัง",cost:2900,sell:3400,size:"9 ลิตร",spec:"ทาภายนอก กันเชื้อรา",market:"โฮมโปร",sup:"โฮมโปร",photo:""},
-    {id:5,cat:'light',subName:"Downlight",n:"ดาวน์ไลท์ LED 7W",brand:"Philips",unit:"ดวง",cost:120,sell:180,size:"Ø9 ซม.",spec:"แสง 3000K วอร์ม",market:"ไฟแม็กซ์",sup:"ไฟแม็กซ์",photo:""}
-  ],
+  project:{name:"",client:"",type:"residence",area:0,budget:0,progress:0,margin:0,stage:0,revenue:[],boq:[],tasks:[],leads:[],payments:[]},
+  materials:[],
   matCats:[
     {id:'floor',name:'วัสดุพื้น',icon:'floor'},{id:'wall',name:'วัสดุผนัง',icon:'wall'},{id:'ceiling',name:'ฝ้าเพดาน',icon:'ceiling'},
     {id:'builtin',name:'บิวท์อิน / งานไม้',icon:'builtin'},{id:'counter',name:'ท็อปเคาน์เตอร์',icon:'counter'},{id:'door',name:'ประตู',icon:'door'},
@@ -867,25 +858,19 @@ var state={
   ],
   matSubs:[],
   studio:{mode:'image',area:100,vat:7,wht:3},
-  quotes:[{id:1,month:'2026-06',no:'QT-2026-014',projectName:'รีโนเวตทาวน์โฮม 3 ชั้น',clientId:5,date:'2026-06-12',validity:30,status:'sent',vat:7,amount:1179140,items:[{name:'งานรื้อถอนผนัง/พื้นเดิม',detail:'ทั้งหลัง 3 ชั้น',qty:1,unit:'งาน',price:120000},{name:'งานพื้นกระเบื้องพอร์ซเลน',detail:'60x120 เกรดพรีเมียม',qty:120,unit:'ตร.ม.',price:1350},{name:'งานผนัง + ฉาบเรียบ + ทาสี',detail:'รวมวัสดุ+ค่าแรง',qty:1,unit:'งาน',price:380000},{name:'งานฝ้า + ไฟดาวน์ไลท์',detail:'ยิปซัม+ไฟซ่อน',qty:1,unit:'งาน',price:160000},{name:'งานบิวท์อิน',detail:'ครัว + ตู้เสื้อผ้า',qty:1,unit:'งาน',price:280000}],payments:[{t:'งวดที่ 1 · มัดจำ 30%',amt:353742,paid:true},{t:'งวดที่ 2 · ระหว่างงาน 40%',amt:471656,paid:false},{t:'งวดที่ 3 · ส่งมอบ 30%',amt:353742,paid:false}],note:''},{id:2,month:'2026-06',no:'QT-2026-013',projectName:'ออกแบบคาเฟ่ 60 ตร.ม.',clientId:null,date:'2026-06-04',validity:30,status:'draft',vat:7,amount:451540,items:[{name:'ออกแบบ 3D + แบบก่อสร้าง',detail:'พื้นที่ 60 ตร.ม.',qty:60,unit:'ตร.ม.',price:1200},{name:'งานตกแต่งภายใน',detail:'เคาน์เตอร์ + ที่นั่ง + ระบบไฟ',qty:1,unit:'งาน',price:350000}],payments:[{t:'งวดที่ 1 · มัดจำ 50%',amt:225770,paid:false},{t:'งวดที่ 2 · ส่งมอบ 50%',amt:225770,paid:false}],note:''}],
+  quotes:[],
   quoteMonth:'2026-06',
-  schedule:[{id:1,icon:'saw',name:'รื้อถอน',start:0,len:3,done:100,color:'#e8654f'},{id:2,icon:'brick',name:'ก่อผนัง',start:3,len:4,done:65,color:'#f4a73b'},{id:3,icon:'bulb',name:'ไฟ-ประปา',start:5,len:5,done:40,color:'#5b8def'},{id:4,icon:'square',name:'ฝ้า',start:9,len:3,done:0,color:'#4cc4a8'},{id:5,icon:'grid',name:'ปูกระเบื้อง',start:11,len:5,done:0,color:'#7b5cff'},{id:6,icon:'stove',name:'ติดตั้งครัว',start:16,len:3,done:0,color:'#f4a73b'},{id:7,icon:'box',name:'บิวท์อิน',start:18,len:4,done:0,color:'#22c39a'},{id:8,icon:'palette',name:'ทาสี-เก็บงาน',start:23,len:5,done:0,color:'#4cc4a8'}],
+  schedule:[],
 
-  company:{name:'SIIN Concept Global Studio',addr:'กรุงเทพมหานคร',phone:'',email:'',web:'',taxId:'',logo:''},
-  boqDocs:[{id:1,clientId:5,job:'รีโนเวตทาวน์โฮม 3 ชั้น',docNo:'BOQ-2026-001',date:'2026-06-15',version:'1.0',type:'รีโนเวต',site:'ทาวน์โฮม 3 ชั้น',note:'',vatPct:7,whtPct:3,catColors:{},items:[
-    {id:1,code:'A-01',cat:'งานรื้อถอน',name:'รื้อถอนผนัง+พื้นเดิม',unit:'งาน',qty:1,matUnit:0,laborUnit:65000,profitPct:10},
-    {id:2,code:'A-02',cat:'งานผนัง',name:'ผนังเบา + ฉาบเรียบ',unit:'งาน',qty:1,matUnit:128000,laborUnit:74000,profitPct:10},
-    {id:3,code:'A-03',cat:'งานพื้น',name:'กระเบื้องพอร์ซเลน 60x120',unit:'ตร.ม.',qty:120,matUnit:800,laborUnit:430,profitPct:10},
-    {id:4,code:'A-04',cat:'งานสี',name:'สีรองพื้น+สีจริงทั้งหลัง',unit:'งาน',qty:1,matUnit:38000,laborUnit:46000,profitPct:10},
-    {id:5,code:'A-05',cat:'งาน built-in',name:'ครัวบิวท์อิน HPL',unit:'ชุด',qty:1,matUnit:185000,laborUnit:60000,profitPct:10}
-  ]}],
-  suppliers:[{n:"โฮมโปร โปรเจกต์",x:"กระเบื้อง · สุขภัณฑ์ · สี",lt:"1-3 วัน",r:4.6},{n:"SCG ตัวแทน",x:"ปูน · ผนังเบา · พื้น",lt:"2 วัน",r:4.8},{n:"ไม้อัดเจริญ",x:"ไม้ · บิวท์อิน · HPL",lt:"5 วัน",r:4.3}],
-  team:[{n:"สุภาศิลป์",r:"เจ้าของ / Owner",init:"S",load:70},{n:"ดีไซน์ A",r:"Lead Designer",init:"D",load:85},{n:"ช่างเอก",r:"โฟร์แมน / Site",init:"F",load:60},{n:"คุณนุช",r:"HR / บัญชี",init:"H",load:45}],
-  courses:[{t:"เริ่มต้น AI Render",p:100},{t:"ทำ BOQ ให้แม่น",p:60},{t:"คุมหน้างานด้วยมือถือ",p:25},{t:"ตั้งราคางานออกแบบ",p:0}],
-  briefs:[{id:1,month:"2026-06",name:"รีโนเวตทาวน์โฮม 3 ชั้น",clientId:5,type:"residence",area:240,budget:1850000,notes:"",photos:[],sketches:[]}],
+  company:{name:'',addr:'',phone:'',email:'',web:'',taxId:'',logo:''},
+  boqDocs:[],
+  suppliers:[],
+  team:[],
+  courses:[],
+  briefs:[],
   briefMonth:"2026-06",
   vatRate:0.07,whtRate:0.03,markup:0.10,
-  accent:'#ff1b8d', dark:false
+  accent:'#ff1b8d', dark:false, stock:[]
 };
 var CHAIN=["Lead","Client","Brief","Survey","Design","Render","Material","BOQ","Quotation","Contract","Schedule","PO","Site","Daily","Change","Invoice","Payment","Handover","Profit"];
 var ROLES={
@@ -999,7 +984,7 @@ function mdLite(raw){var s=escHtml(raw);s=mdInline(s);
 function aiDockClear(){aiDockMsgs.splice(1);renderAiDock();}
 async function callClaudeAI(userText){
   var sys="คุณคือผู้ช่วย AI ของแอป CONS สำหรับงานออกแบบภายในและก่อสร้างในไทย ตอบเป็นภาษาไทย กระชับ เป็นกันเอง ตรงประเด็น ช่วยเรื่อง BOQ ประเมินราคา วัสดุ แผนงาน ใบเสนอราคา และคำแนะนำงานอินทีเรีย/ก่อสร้าง ถ้าพูดถึงราคาให้ย้ำว่าเป็นช่วงประเมินคร่าว ๆ ควรตรวจสอบหน้างานจริงอีกครั้ง";
-  var ctx="บริษัท: "+((state.company&&state.company.name)||'SIIN Concept Global Studio')+" · โปรเจกต์ปัจจุบัน: "+((state.project&&state.project.name)||'-');
+  var ctx="บริษัท: "+((state.company&&state.company.name)||'-')+" · โปรเจกต์ปัจจุบัน: "+((state.project&&state.project.name)||'-');
   var res=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:userText,system:sys,context:ctx})});
   if(!res.ok)throw new Error('HTTP '+res.status);
   var data=await res.json();
@@ -1098,9 +1083,9 @@ var VIEWS={
      ${state.project.boq.map(it=>{var c=(it.mat+it.labor)*it.qty;return `<div class="row"><div style="flex:1;"><div class="t1">${it.cat}</div><div class="prog" style="margin-top:6px;height:10px;"><span data-w="${60+Math.random()*35|0}"></span></div></div><div class="end">฿${fmt(c)}</div></div>`;}).join('')}`;
   },
   ai:function(){var tab=aiTab;if(tab==='agent')tab='design';
-    var T=[['design','design','AI Design'],['photo','camera','คำนวณจากรูป'],['sketchup','box','SketchUp AI']];
+    var T=[['design','design','AI Design'],['photo','camera','คำนวณจากรูป'],['sketchup','box','SketchUp AI'],['stock','image','คลัง']];
     var toggle=`<div style="display:flex;gap:8px;margin-bottom:12px;">${T.map(x=>`<button class="chip iconly ${tab===x[0]?'on':''}" title="${x[2]}" onclick="setAiTab('${x[0]}')">${lic(x[1])}</button>`).join('')}</div>`;
-    var body=tab==='photo'?aiPhotoBody():tab==='sketchup'?aiSketchupBody():aiDesignBody();
+    var body=tab==='photo'?aiPhotoBody():tab==='sketchup'?aiSketchupBody():tab==='stock'?aiStockBody():aiDesignBody();
     return head('AI Studio','')+toggle+body;
   },
   search:function(){return VIEWS.ai();},
@@ -1714,7 +1699,7 @@ function studioOn(k){return ((state.studio||{})[k]||0)>0;}
 function studioToggle(k,el){var on=el.classList.toggle('on');if(!state.studio)state.studio={};state.studio[k]=on?100:0;persist();}
 function tog(a){var k=a[0],lab=a[1],on=studioOn(k);return `<button class="stgl ${on?'on':''}" onclick="studioToggle('${k}',this)"><span class="stgl-ic">${lic(STU_ICON[k]||'_')}</span><span class="stgl-l">${lab}</span></button>`;}
 function acc(icon,title,arr,open){return `<details class="acc"${open?' open':''}><summary><span class="acc-ic">${lic(icon)}</span>${title}</summary><div class="accbody"><div class="stgrid">${arr.map(tog).join('')}</div></div></details>`;}
-var studioImgUrl=null;
+var studioImgUrl=null,studioImgSeed=null,studioImgPromptUsed='';
 function studioImagePrompt(){var st=state.studio||{},on=function(k){return (st[k]||0)>0;};
   var sM={Modern:'modern',MinimalS:'minimalist',LuxuryS:'luxury',Japandi:'japandi',WabiSabi:'wabi-sabi',Brutalist:'brutalist',Organic:'organic',Futuristic:'futuristic',Classic:'classic',ThaiContemp:'thai contemporary',KoreanSoft:'soft korean',Industrial:'industrial',HotelMood:'hotel mood',Retail:'retail interior'};
   var mM={Wood:'wood',Stone:'stone',Metal:'black metal',Glass:'glass',Fabric:'fabric',Concrete:'polished concrete',Marble:'marble',Laminate:'laminate',Mirror:'mirror'};
@@ -1731,17 +1716,63 @@ function studioImagePrompt(){var st=state.studio||{},on=function(k){return (st[k
   p+=', highly detailed, professional architectural photography, wide angle, 4k';
   if(st.prompt&&st.prompt.trim())p+='. Concept: '+st.prompt.trim();
   return p;}
-async function studioGenImage(prompt){
-  // เจนรูปด้วย OpenAI (gpt-image-1) ผ่านหลังบ้าน /api/image
-  var res=await fetch('/api/image',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:prompt})});
+async function studioGenImage(prompt,hires){
+  if(!hires)studioImgPromptUsed=prompt;
+  var res=await fetch('/api/image',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:prompt,hires:!!hires})});
   var data=await res.json();
   if(!res.ok||!data.image)throw new Error(data.error||('HTTP '+res.status));
   return 'data:'+(data.mime||'image/png')+';base64,'+data.image;}
+function studioStyleWords(){var st=state.studio||{},on=function(k){return (st[k]||0)>0;};
+  var sM={Modern:'modern',MinimalS:'minimalist',LuxuryS:'luxury',Japandi:'japandi',WabiSabi:'wabi-sabi',Brutalist:'brutalist',Organic:'organic',Futuristic:'futuristic',Classic:'classic',ThaiContemp:'thai contemporary',KoreanSoft:'soft korean',Industrial:'industrial',HotelMood:'hotel mood',Retail:'retail'};
+  var mM={Wood:'wood',Stone:'stone',Metal:'black metal',Glass:'glass',Fabric:'fabric',Concrete:'polished concrete',Marble:'marble',Laminate:'laminate'};
+  var lM={Warm:'warm 2700K lighting',Night:'night',Cinematic:'cinematic lighting',Indirect:'indirect lighting',Spotlight:'spotlights',Natural:'natural daylight'};
+  var w=[];Object.keys(sM).forEach(function(k){if(on(k))w.push(sM[k]);});
+  var arr=[];if(w.length)arr.push(w.join(', ')+' style');
+  var m=[];Object.keys(mM).forEach(function(k){if(on(k))m.push(mM[k]);});if(m.length)arr.push('materials: '+m.join(', '));
+  var l=[];Object.keys(lM).forEach(function(k){if(on(k))l.push(lM[k]);});if(l.length)arr.push(l.join(', '));
+  return arr.join('; ');}
+async function studioAnalyze(){var st=state.studio||{};
+  var body={room:st.room||'',style:studioStyleWords(),area:Number(st.area)||0,concept:st.prompt||''};
+  if(st.ref&&String(st.ref).indexOf('data:')===0){var d=String(st.ref);body.refImage=d.split(',')[1];var mm=/data:(.*?);/.exec(d);body.refMime=mm?mm[1]:'image/jpeg';}
+  var res=await fetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  var data=await res.json();
+  if(!res.ok)throw new Error(data.error||('HTTP '+res.status));
+  if(!Array.isArray(data.items)||!data.items.length)throw new Error(data.error||'no items');
+  if(!data.imagePrompt)data.imagePrompt=studioImagePrompt();
+  return data;}
+function studioBuildResult(an){var st=state.studio;
+  var vat=Number(st.vat!=null?st.vat:7),whtp=Number(st.wht!=null?st.wht:3);
+  var items=(an.items||[]).map(function(it,i){return {id:i+1,cat:it.cat||'งานทั่วไป',code:'AI-'+String(i+1).padStart(2,'0'),name:it.name||'-',unit:it.unit||'หน่วย',qty:Number(it.qty)||1,matUnit:Math.round(Number(it.matUnit)||0),laborUnit:Math.round(Number(it.laborUnit)||0),waste:8,overheadPct:10,profitPct:25,tag:(it.tag||it.name||'').toString().slice(0,16)};});
+  var sum=0,mat=0,lab=0;items.forEach(function(it){var r=boqRowCalc(it);sum+=r.sell;mat+=r.mat;lab+=r.labor;});
+  var vatAmt=sum*vat/100,net=sum+vatAmt,wht=sum*whtp/100;
+  var zones=items.slice(0,3).map(function(it){return {z:it.cat,m:it.name,a:it.qty+' '+it.unit,p:fmt(it.matUnit)+' /'+it.unit};});
+  st.result={items:items,sum:sum,mat:mat,lab:lab,vat:vat,vatAmt:vatAmt,net:net,whtp:whtp,wht:wht,
+    risks:(Array.isArray(an.risks)&&an.risks.length?an.risks:['ราคาเป็นการประเมินด้วย AI — ควรตรวจสอบหน้างาน/ซัพพลายเออร์จริงอีกครั้ง']),
+    alts:(Array.isArray(an.alts)?an.alts:[]),zones:zones,conf:Math.max(40,Math.min(95,Number(an.conf)||80))};}
+var viewStockId=null;
+function studioStock(){if(!Array.isArray(state.stock))state.stock=[];return state.stock;}
+function studioPushStock(type,url,meta){var s=studioStock();s.unshift({id:Date.now()+Math.floor(Math.random()*1000),type:type,url:url||'',room:(meta&&meta.room)||'',prompt:(meta&&meta.prompt)||'',date:new Date().toISOString()});
+  while(s.length){try{localStorage.setItem('cons_state3',JSON.stringify(state));break;}catch(err){if(s.length>1)s.pop();else break;}}}
+function aiStockBody(){var s=studioStock();
+  if(!s.length)return `<div class="np-in" style="padding:34px 16px;text-align:center;color:var(--ink-soft);border-radius:var(--r-md);"><div class="bigic" style="margin-bottom:8px;">${lic('image')}</div><div style="font-size:13px;">ยังไม่มีรูป/วิดีโอในคลัง</div><div style="font-size:11px;margin-top:4px;">ไปเจนที่แท็บ AI Design แล้วจะถูกเก็บที่นี่อัตโนมัติ</div></div>`;
+  var grid=s.map(function(e){var inner=e.type==='video'?`<div style="position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(135deg,#1a1d33,#3a2350);color:#fff;">${lic('video')}</div><span class="stk-badge">วิดีโอ</span>`:(e.url?`<img src="${e.url}" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;">`:`<div style="position:absolute;inset:0;display:grid;place-items:center;color:var(--ink-faint);">${lic('image')}</div>`);
+    return `<button class="stk-cell" onclick="openStockItem(${e.id})">${inner}</button>`;}).join('');
+  return `<div class="sec-title" style="margin-top:4px;">คลังของฉัน (${s.length})</div><div class="stk-grid">${grid}</div><div style="font-size:11px;color:var(--ink-soft);margin-top:12px;text-align:center;line-height:1.5;">เก็บอัตโนมัติในเครื่องนี้ · แตะเพื่อดูเต็ม / บันทึก / ใช้เป็นภาพอ้างอิง</div>`;}
+function openStockItem(id){viewStockId=id;renderStockModal();openModal('stockModal');}
+function renderStockModal(){var b=document.getElementById('stockBody');if(!b)return;var e=studioStock().find(function(x){return x.id===viewStockId;});
+  if(!e){b.innerHTML='<div style="color:var(--ink-soft);">ไม่พบรายการ</div>';return;}
+  var media=e.type==='video'?`<div style="aspect-ratio:3/2;border-radius:var(--r-md);display:grid;place-items:center;background:linear-gradient(135deg,#1a1d33,#3a2350);color:#fff;"><div style="text-align:center;">${lic('video')}<div style="font-size:12px;margin-top:6px;">วิดีโอ (เดโม — ยังไม่มีไฟล์จริง)</div></div></div>`:(e.url?`<img src="${e.url}" style="width:100%;border-radius:var(--r-md);display:block;">`:'<div style="color:var(--ink-soft);">ไม่มีรูป</div>');
+  var d=new Date(e.date),ds=isNaN(d.getTime())?'':d.toLocaleString('th-TH');
+  b.innerHTML=media+`<div style="font-size:12px;color:var(--ink-soft);margin-top:10px;line-height:1.5;">${e.room?'<b>'+escHtml(e.room)+'</b> · ':''}${ds}</div>`+(e.prompt?`<div style="font-size:11px;color:var(--ink-soft);margin-top:4px;max-height:64px;overflow:auto;">${escHtml(e.prompt)}</div>`:'')+`<div style="display:flex;gap:8px;margin-top:14px;">`+((e.type==='image'&&e.url)?`<a class="btn" style="flex:1;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px;" href="${e.url}" target="_blank" rel="noopener" download><span class="sec-ic" style="margin:0;">${lic('download')}</span>เปิด / บันทึก</a><button class="btn" style="flex:1;" onclick="useStockAsRef(${e.id})">ใช้เป็นภาพอ้างอิง</button>`:'')+`<button class="btn" style="flex:0 0 auto;" onclick="delStockItem(${e.id})">${lic('trash')}</button></div>`;}
+function delStockItem(id){state.stock=studioStock().filter(function(x){return x.id!==id;});persist();closeModal('stockModal');render('ai');toast('ลบจากคลังแล้ว');}
+function useStockAsRef(id){var e=studioStock().find(function(x){return x.id===id;});if(!e||e.type!=='image'||!e.url){toast('ใช้ได้เฉพาะรูป');return;}if(!state.studio)state.studio={};closeModal('stockModal');aiTab='design';toast('กำลังตั้งเป็นภาพอ้างอิง…');
+  fetch(e.url).then(function(r){return r.blob();}).then(function(bl){var fr=new FileReader();fr.onload=function(){state.studio.ref=fr.result;render('ai');toast('ตั้งเป็นภาพอ้างอิงแล้ว ✓');};fr.readAsDataURL(bl);}).catch(function(){state.studio.ref=e.url;render('ai');toast('ตั้งเป็นภาพอ้างอิง (แสดงผลเท่านั้น)');});}
 function studioGenerate(){var st=state.studio;st.analyzing=true;st.upscaled=false;render('ai');
-  if((st.mode||'image')==='video'){studioImgUrl=null;toast('กำลังเจนวิดีโอ (เดโม)…');setTimeout(function(){st.generated=true;studioCompute();st.analyzing=false;render('ai');toast('เสร็จแล้ว ✓ — เลื่อนดูวัสดุ/ราคา/BOQ ด้านล่าง');},1200);return;}
-  toast('กำลังเจนภาพด้วย AI…');
-  studioGenImage(studioImagePrompt()).then(function(url){studioImgUrl=url;st.generated=true;studioCompute();st.analyzing=false;render('ai');toast('เจนภาพสำเร็จ ✓');}).catch(function(e){studioImgUrl=null;st.generated=true;studioCompute();st.analyzing=false;render('ai');toast('เจนภาพจริงไม่ได้ — แสดงตัวอย่างจำลอง ('+(e&&e.message||'error')+')');});}
-function studioUpscale(){var st=state.studio;if(!st||!st.generated){toast('เจนภาพก่อน');return;}if(st.upscaled){toast('เป็น 4K อยู่แล้ว');return;}st.upscaled=true;persist();render('ai');toast('อัพสเกลเป็น 4K แล้ว (เดโม) ✓');}
+  if((st.mode||'image')==='video'){studioImgUrl=null;toast('กำลังเจนวิดีโอ (เดโม)…');setTimeout(function(){st.generated=true;studioCompute();studioPushStock('video','',{room:st.room,prompt:st.prompt||''});st.analyzing=false;render('ai');toast('เสร็จแล้ว ✓ — เลื่อนดูวัสดุ/ราคา/BOQ ด้านล่าง');},1200);return;}
+  toast('AI กำลังออกแบบ + ถอดราคา…');
+  studioAnalyze().then(function(an){return studioGenImage(an.imagePrompt).then(function(url){studioImgUrl=url;studioBuildResult(an);st.generated=true;studioPushStock('image',url,{room:st.room,prompt:(an.imagePrompt||st.prompt||'')});st.analyzing=false;render('ai');toast('เจนภาพ + ถอด BOQ สำเร็จ ✓');});}).catch(function(e){
+    studioGenImage(studioImagePrompt()).then(function(url){studioImgUrl=url;st.generated=true;studioCompute();studioPushStock('image',url,{room:st.room,prompt:st.prompt||''});st.analyzing=false;render('ai');toast('ใช้สูตรประเมินสำรอง — '+(e&&e.message||''));}).catch(function(){studioImgUrl=null;st.generated=true;studioCompute();st.analyzing=false;render('ai');toast('เจนภาพ/วิเคราะห์ไม่ได้ — แสดงตัวอย่างจำลอง');});});}
+function studioUpscale(){var st=state.studio;if(!st||!st.generated||!studioImgPromptUsed){toast('เจนภาพก่อน');return;}if(st.upscaled){toast('เป็นความละเอียดสูงแล้ว');return;}st.analyzing=true;render('ai');toast('กำลังอัพสเกลความละเอียดสูง…');studioGenImage(studioImgPromptUsed,true).then(function(url){studioImgUrl=url;st.upscaled=true;var _t=studioStock()[0];if(_t&&_t.type==='image')_t.url=url;persist();st.analyzing=false;render('ai');toast('อัพสเกล 2K แล้ว ✓');}).catch(function(){st.analyzing=false;render('ai');toast('อัพสเกลไม่สำเร็จ — ลองใหม่');});}
 function studioCompute(){var g=studioVal,area=Math.max(8,Number((state.studio||{}).area)||100);
   var lux=g('Luxury',60),prem=g('Premium',45),grade=g('MaterialGrade',50),marble=g('Marble',20),stone=g('Stone',35),finish=g('FinishQuality',50),comp=g('Complexity',40),wood=g('Wood',55),texture=g('Texture',40),indirect=g('Indirect',50),glass=g('Glass',40),budget=g('Budget',50),build=g('Buildable',75),spot=g('Spotlight',40),reduce=g('ReduceCost',40);
   var matF=1+(lux/100)*0.5+(prem/100)*0.6+(grade/100)*0.5+(marble/100)*0.45+(stone/100)*0.3-(reduce/100)*0.35;
@@ -1773,7 +1804,7 @@ function studioCompute(){var g=studioVal,area=Math.max(8,Number((state.studio||{
   var conf=Math.round(60+build*0.3-(g('Creativity',50)>70?10:0));conf=Math.max(45,Math.min(92,conf));
   state.studio.result={items:items,sum:sum,mat:mat,lab:lab,vat:vat,vatAmt:vatAmt,net:net,whtp:whtp,wht:wht,risks:risks,alts:alts,zones:zones,conf:conf};persist();
 }
-function studioRecalc(){if(state.studio.result)studioCompute();render('ai');}
+function studioRecalc(){toast('คำนวณราคาใหม่…');studioAnalyze().then(function(an){studioBuildResult(an);render('ai');toast('อัปเดตราคาแล้ว ✓');}).catch(function(){if(state.studio.result)studioCompute();render('ai');toast('คำนวณใหม่ (สำรอง)');});}
 function toggleStudioTags(){state.studio.showTags=!state.studio.showTags;render('ai');}
 function studioToBoq(){var r=state.studio.result;if(!r||!r.items.length){toast('กดสร้าง/วิเคราะห์ก่อน');return;}
   var id=Math.max(0,...state.boqDocs.map(d=>d.id||0))+1,n=state.boqDocs.length+1;
@@ -1790,11 +1821,11 @@ function aiDesignBody(){var st=state.studio||(state.studio={}),mode=st.mode||'im
   var refIcon=`<button class="chip iconly ${st.ref?'on':''}" title="${st.ref?'เปลี่ยนภาพอ้างอิง':'อัปโหลดภาพหน้างาน / แปลน / reference'}" onclick="document.getElementById('stuRefInput').click()">${st.ref?`<span style="width:24px;height:24px;border-radius:6px;background-image:url('${st.ref}');background-size:cover;background-position:center;display:block;"></span>`:lic('upload')}</button>`;
   var genLabel=st.analyzing?'กำลังสร้าง…':(mode==='video'?'เจนวิดีโอ':'เจนภาพ');
   var tagsOverlay='';
-  if(st.generated&&st.showTags&&r){tagsOverlay=`<div class="costtag" style="top:62%;left:8%;">พื้น ฿${fmt(r.items[0].matUnit)}/ตร.ม.</div><div class="costtag" style="top:24%;left:40%;">ผนัง ฿${fmt(r.items[1].matUnit)}/ตร.ม.</div><div class="costtag" style="top:74%;left:54%;">เคาน์เตอร์ ฿${fmt(boqRowCalc(r.items[4]).sell)}</div>`;}
+  if(st.generated&&st.showTags&&r&&r.items&&r.items.length){var _pp=[[19,20],[57,16],[30,44],[69,42],[16,68],[48,66],[78,68],[40,85]];tagsOverlay=r.items.slice(0,_pp.length).map(function(it,i){var pr=it.matUnit?('฿'+fmt(it.matUnit)+'/'+it.unit):('฿'+fmt(boqRowCalc(it).sell));return '<div class="costtag" style="left:'+_pp[i][0]+'%;top:'+_pp[i][1]+'%;">'+(it.tag||it.name)+' '+pr+'</div>';}).join('');}
   var center=st.analyzing
     ?`<div class="consload"><svg class="conslogo fast" viewBox="0 0 300 140"><text class="cl-cons" x="150" y="86" text-anchor="middle">CONS</text><circle class="cl-eye" cx="128" cy="62" r="5"/><ellipse class="cl-eye cl-blink" cx="158" cy="62" rx="5" ry="5"/><path class="cl-smile" d="M122 98q21.5 17 43 0"/></svg></div>`
-    :`<div style="position:relative;text-align:center;color:var(--ink-soft);font-size:13px;">${st.generated?(mode==='video'?'วิดีโอ '+(studioVal('VDuration',15))+'s'+(st.upscaled?' · 4K':'')+' (เดโม)':(studioImgUrl?'':'ภาพที่เจน'+(st.upscaled?' · 4K':'')+' (เดโม)')):'กดปุ่มด้านล่างเพื่อเริ่มสร้าง'}</div>`;
-  var wm=st.generated?`${st.upscaled?'<div style="position:absolute;top:10px;left:10px;background:linear-gradient(135deg,var(--pink-hi),var(--pink));color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:8px;letter-spacing:.5px;box-shadow:0 4px 12px var(--pink-glow);">4K</div>':''}<div class="genwm">${logoHTML()}</div>`:'';
+    :`<div style="position:relative;text-align:center;color:var(--ink-soft);font-size:13px;">${st.generated?(mode==='video'?'วิดีโอ '+(studioVal('VDuration',15))+'s'+(st.upscaled?' · 2K':'')+' (เดโม)':(studioImgUrl?'':'ภาพที่เจน'+(st.upscaled?' · 2K':'')+' (เดโม)')):'กดปุ่มด้านล่างเพื่อเริ่มสร้าง'}</div>`;
+  var wm=st.generated?`${st.upscaled?'<div style="position:absolute;top:10px;left:10px;background:linear-gradient(135deg,var(--pink-hi),var(--pink));color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:8px;letter-spacing:.5px;box-shadow:0 4px 12px var(--pink-glow);">2K</div>':''}<div class="genwm">${logoHTML()}</div>`:'';
   var preview=`<div class="np-in" style="aspect-ratio:3/2;border-radius:var(--r-md);display:grid;place-items:center;margin-bottom:10px;overflow:hidden;position:relative;">
      <div style="position:absolute;inset:0;background:${st.generated?'linear-gradient(135deg,#ffd6ea,#ffe9d6 40%,#e7ecff)':'linear-gradient(135deg,var(--bg),var(--surface))'};"></div>
      ${st.ref&&!st.generated&&!st.analyzing?`<div style="position:absolute;inset:0;background-image:url('${st.ref}');background-size:cover;background-position:center;opacity:.5;"></div>`:''}
@@ -2274,8 +2305,8 @@ function createPlanSet(){var nm=(newSet.name||'').trim()||('ชุด '+(planSet
 var editingSite=null;
 var gpsWatch=null, gpsTrack={active:false,last:null,km:0};
 function siteMigrate(){
-  if(!Array.isArray(state.foremen)||!state.foremen.length){state.foremen=[{id:1,name:'โฟร์แมน A'},{id:2,name:'โฟร์แมน B'}];}
-  if(!Array.isArray(state.sites)||!state.sites.length){state.sites=[{id:1,name:((state.project&&state.project.name)||'ไซต์งานหลัก'),month:(state.quoteMonth||'2026-06'),foremanId:1,trips:[{id:1,date:'2026-06-03',km:12.4,note:'ส่งของหน้างาน'},{id:2,date:'2026-06-05',km:8.1}]}];state.siteId=1;}
+  if(!Array.isArray(state.foremen))state.foremen=[];
+  if(!Array.isArray(state.sites)||!state.sites.length){state.sites=[{id:1,name:'งานแรก',month:(state.quoteMonth||'2026-06'),foremanId:null,trips:[]}];state.siteId=1;}
   if(state.travelRate==null)state.travelRate=7;
   if(!state.sites.find(function(s){return s.id===state.siteId;}))state.siteId=state.sites[0].id;
 }
@@ -2459,8 +2490,8 @@ function openModal(id){document.getElementById(id).classList.add('on');}
 function closeModal(id){document.getElementById(id).classList.remove('on');}
 document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('on');}));
 var toastT;function toast(msg){var t=document.getElementById('toast');t.textContent=msg;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2200);}
-function persist(){try{localStorage.setItem('cons_state2',JSON.stringify(state));}catch(e){}}
-function saveAll(){try{localStorage.setItem('cons_state2',JSON.stringify(state));}catch(e){}toast('บันทึกทุกหมวดแล้ว');}
+function persist(){try{localStorage.setItem('cons_state3',JSON.stringify(state));}catch(e){}}
+function saveAll(){try{localStorage.setItem('cons_state3',JSON.stringify(state));}catch(e){}toast('บันทึกทุกหมวดแล้ว');}
 
 /* ============ BOOT ============ */
 function login(){document.body.classList.add('logged');document.getElementById('sc-login').classList.remove('active');document.getElementById('sc-app').classList.add('active');buildMenu();buildRail();renderAiDock();go('home');
@@ -2484,7 +2515,7 @@ function doLogout(){var _d=document.getElementById('aiDock');if(_d)_d.classList.
   current='home';
   toast('ออกจากระบบแล้ว');
 }
-window.addEventListener('load',()=>{try{var s=localStorage.getItem('cons_state2');if(s)state=Object.assign(state,JSON.parse(s));}catch(e){}
+window.addEventListener('load',()=>{try{var s=localStorage.getItem('cons_state3');if(s)state=Object.assign(state,JSON.parse(s));}catch(e){}
   // migrate/normalize material library so older saved data still shows
   try{if(!Array.isArray(state.matCats)||!state.matCats.length){state.matCats=[{id:'floor',name:'วัสดุพื้น',icon:'floor'},{id:'wall',name:'วัสดุผนัง',icon:'wall'},{id:'builtin',name:'บิวท์อิน / งานไม้',icon:'builtin'},{id:'paint',name:'สี / เคลือบผิว',icon:'paint'},{id:'light',name:'ไฟ / Lighting',icon:'light'}];}
     if(!Array.isArray(state.matSubs))state.matSubs=[];
@@ -2494,7 +2525,7 @@ window.addEventListener('load',()=>{try{var s=localStorage.getItem('cons_state2'
       if(!m.sub||subIds.indexOf(m.sub)<0){var f=null;if(m.subName)f=state.matSubs.find(s=>s.parent===m.cat&&s.name===m.subName);if(!f)f=state.matSubs.find(s=>s.parent===m.cat);m.sub=f?f.id:null;}
       if(!m.unit)m.unit='ตร.ม.';if(m.cost==null)m.cost=0;if(m.sell==null)m.sell=0;if(m.photo==null)m.photo='';});
   }catch(e){}
-  try{if(!state.company)state.company={name:'SIIN Concept Global Studio',addr:'กรุงเทพมหานคร',phone:'',email:'',web:'',taxId:'',logo:''};if(!Array.isArray(state.boqDocs))state.boqDocs=[];if(!Array.isArray(state.quotes))state.quotes=[];if(!state.quoteMonth)state.quoteMonth='2026-06';if(!Array.isArray(state.schedule))state.schedule=[];if(typeof planMigrate==='function')planMigrate();if(typeof siteMigrate==='function')siteMigrate();['splashLogo','loginLogo','topLogo','drawerLogo','presLogo','railLogo'].forEach(id=>{var el=document.getElementById(id);if(el)el.innerHTML=logoHTML();});}catch(e){}
+  try{if(!state.company)state.company={name:'',addr:'',phone:'',email:'',web:'',taxId:'',logo:''};if(!Array.isArray(state.boqDocs))state.boqDocs=[];if(!Array.isArray(state.quotes))state.quotes=[];if(!state.quoteMonth)state.quoteMonth='2026-06';if(!Array.isArray(state.schedule))state.schedule=[];if(typeof planMigrate==='function')planMigrate();if(typeof siteMigrate==='function')siteMigrate();['splashLogo','loginLogo','topLogo','drawerLogo','presLogo','railLogo'].forEach(id=>{var el=document.getElementById(id);if(el)el.innerHTML=logoHTML();});}catch(e){}
   applyAccent();if(state.dark)document.body.classList.add('dark');
   document.getElementById('roleLabel').textContent=ROLES[state.role].label;
   setTimeout(()=>{var sp=document.getElementById('splash');sp.style.opacity=0;sp.style.pointerEvents='none';setTimeout(()=>{sp.remove();document.getElementById('sc-login').classList.add('active');},500);},1600);
