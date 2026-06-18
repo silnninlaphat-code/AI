@@ -27,8 +27,10 @@ module.exports = async (req, res) => {
       const params = {};
       if (body.ratio) params.aspectRatio = (body.ratio === '9:16' || body.ratio === '3:4') ? '9:16' : '16:9';
       if (body.negative) params.negativePrompt = String(body.negative).slice(0, 800);
+      const inst = { prompt: prompt };
+      if (body.refImage) inst.image = { bytesBase64Encoded: body.refImage, mimeType: (body.refMime || 'image/jpeg') };
       const callStart = async (withParams) => {
-        const payload = { instances: [{ prompt: prompt }] };
+        const payload = { instances: [inst] };
         if (withParams && Object.keys(params).length) payload.parameters = params;
         const r = await fetch(BASE + '/models/' + MODEL + ':predictLongRunning', { method: 'POST', headers: H, body: JSON.stringify(payload) });
         return { r, data: await r.json() };
