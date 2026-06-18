@@ -857,7 +857,7 @@ var state={
     {id:'paint',name:'สี / เคลือบผิว',icon:'paint'},{id:'special',name:'ตกแต่งพิเศษ',icon:'special'},{id:'exterior',name:'ภายนอก',icon:'exterior'}
   ],
   matSubs:[],
-  studio:{mode:'image',area:100,vat:7,wht:3},
+  studio:{mode:'image',vat:7,wht:3},
   quotes:[],
   quoteMonth:'2026-06',
   schedule:[],
@@ -1008,7 +1008,8 @@ function go(view){if(current&&current!==view){navHist.push(current);if(navHist.l
 }
 function goBack(){if(current==='home'&&homeGroup!=null){homeBack();return;}if(navHist.length){var prev=navHist.pop();current=prev;render(prev);closeDrawer();closeRail();document.querySelectorAll('.menu-item').forEach(e=>e.classList.toggle('on',e.dataset.view===prev));document.querySelectorAll('.botnav .icobtn').forEach(b=>b.classList.toggle('on',b.dataset.nav===prev));}}
 function updateBack(){var b=document.getElementById('backBtn');if(!b)return;var show=navHist.length>0||(current==='home'&&homeGroup!=null);b.style.display=show?'':'none';}
-function render(view){var c=document.getElementById('content');c.innerHTML=(VIEWS[view]||VIEWS.home)();c.scrollTop=0;
+var _lastView=null;
+function render(view){var c=document.getElementById('content');var _keep=(view===_lastView)?c.scrollTop:0;c.innerHTML=(VIEWS[view]||VIEWS.home)();c.scrollTop=_keep;_lastView=view;
   if(view==='home')afterHome();if(view==='sketch')initPad();if(view==='agent')scrollChat();animateProgs();updateBack();}
 function head(t,s){return `<div class="page-h">${t}</div>`+(s?`<div class="page-sub">${s}</div>`:'');}
 function sumRow(l,v,bold,color){var val=typeof v==='string'?v:'฿'+fmt(v);
@@ -1033,9 +1034,12 @@ var VIEWS={
      <button class="btn primary" style="width:100%;margin:6px 0 4px;" onclick="openAddClient()">＋ เพิ่มลูกค้า</button>
      <div class="sec-title">ราคารวมงานแต่ละเดือน</div>
      ${(function(){
-        var months=[{m:'ม.ค.',amt:420000},{m:'ก.พ.',amt:550000},{m:'มี.ค.',amt:610000},{m:'เม.ย.',amt:580000},{m:'พ.ค.',amt:740000},{m:'มิ.ย.',amt:880000},{m:'ก.ค.',amt:800000}];
-        var mx=Math.max.apply(null,months.map(o=>o.amt)),tot=months.reduce((a,b)=>a+b.amt,0);
-        return '<div class="np" style="padding:16px;">'+months.map(o=>`<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;"><div style="width:36px;font-size:12px;color:var(--ink-soft);">${o.m}</div><div class="prog" style="flex:1;"><span data-w="${Math.round(o.amt/mx*100)}"></span></div><div style="width:90px;text-align:right;font-weight:700;font-size:12.5px;">฿${fmt(o.amt)}</div></div>`).join('')+'<div style="display:flex;justify-content:space-between;border-top:1px dashed var(--ink-faint);padding-top:10px;margin-top:2px;"><span style="font-weight:600;">รวมทั้งงวด</span><span style="font-weight:700;color:var(--pink);">฿'+fmt(tot)+'</span></div></div>';
+        var by={};(state.quotes||[]).forEach(function(q){var m=q.month||'';if(!m)return;by[m]=(by[m]||0)+(Number(q.amount)||0);});
+        var keys=Object.keys(by).sort();
+        if(!keys.length)return '<div class="np-in" style="padding:22px;text-align:center;color:var(--ink-soft);font-size:12.5px;border-radius:var(--r-md);">ยังไม่มียอดงาน<br>สร้างใบเสนอราคาเพื่อดูยอดรวมรายเดือน</div>';
+        var months=keys.map(function(k){return {m:monthLabel(k),amt:by[k]};});
+        var mx=Math.max.apply(null,months.map(function(o){return o.amt;}))||1,tot=months.reduce(function(a,b){return a+b.amt;},0);
+        return '<div class="np" style="padding:16px;">'+months.map(function(o){return `<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;"><div style="width:62px;font-size:12px;color:var(--ink-soft);">${o.m}</div><div class="prog" style="flex:1;"><span data-w="${Math.round(o.amt/mx*100)}"></span></div><div style="width:92px;text-align:right;font-weight:700;font-size:12.5px;">฿${fmt(o.amt)}</div></div>`;}).join('')+'<div style="display:flex;justify-content:space-between;border-top:1px dashed var(--ink-faint);padding-top:10px;margin-top:2px;"><span style="font-weight:600;">รวมทั้งงวด</span><span style="font-weight:700;color:var(--pink);">฿'+fmt(tot)+'</span></div></div>';
      })()}`;
   },
   brief:function(){ return (briefMode==='edit'&&editingBrief)?briefEditHTML():briefListHTML(); },
@@ -1562,6 +1566,20 @@ function studioVal(k,d){var v=(state.studio||{})[k];return v==null?d:v;}
 function studioSet(k,suf,val){if(!state.studio)state.studio={};state.studio[k]=Number(val);var s=document.getElementById('sv-'+k);if(s)s.textContent=val+(suf||'');persist();}
 function studioField(k,v){if(!state.studio)state.studio={};state.studio[k]=v;persist();if(state.studio.result)studioCompute();render('ai');}
 function studioSetMode(m){state.studio.mode=m;render('ai');}
+function studioReset(){var s=state.studio||(state.studio={});[STU_QUALITY,STU_STYLE,STU_MATERIAL,STU_LIGHT,STU_CAMERA,STU_BUDGET,STU_VTIME,STU_VCAM,STU_VMOOD].forEach(function(arr){arr.forEach(function(a){s[a[0]]=0;});});s.area='';s.prompt='';s.room='';s.ref=null;s.result=null;s.generated=false;s.upscaled=false;s.showTags=false;s.ratio='4:3';studioImgUrl=null;studioImgSeed=null;studioImgPromptUsed='';persist();render('ai');toast('ล้างค่าทั้งหมดแล้ว — เริ่มใหม่ได้เลย');}
+var STU_RATIOS=[['1:1',1,1],['4:3',4,3],['3:4',3,4],['16:9',16,9],['9:16',9,16]];
+function studioRatio(){return (state.studio||{}).ratio||'4:3';}
+function studioSetRatio(r){if(!state.studio)state.studio={};state.studio.ratio=r;persist();var pv=document.getElementById('stuPrev');if(pv&&state.studio.mode!=='video')pv.style.aspectRatio=r.replace(':',' / ');document.querySelectorAll('button[data-ratio]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-ratio')===r);});}
+function studioRatioWH(hires){var m={'1:1':[1216,1216],'4:3':[1280,960],'3:4':[960,1280],'16:9':[1344,756],'9:16':[756,1344]}[studioRatio()]||[1280,960];if(hires){m=[Math.min(2048,m[0]*2),Math.min(2048,m[1]*2)];}return m;}
+function studioDownloadWM(url){if(!url){toast('ไม่มีรูป');return;}toast('กำลังบันทึก + ติดลายน้ำ…');var img=new Image();img.crossOrigin='anonymous';
+  img.onload=function(){try{var c=document.createElement('canvas');c.width=img.naturalWidth||1024;c.height=img.naturalHeight||1024;var x=c.getContext('2d');x.drawImage(img,0,0,c.width,c.height);
+    var pad=Math.round(c.width*0.028),fs=Math.max(18,Math.round(c.width*0.04));x.font='800 '+fs+'px system-ui,-apple-system,Segoe UI,Roboto,sans-serif';x.textBaseline='alphabetic';x.textAlign='right';
+    var tx=c.width-pad,ty=c.height-pad;x.shadowColor='rgba(0,0,0,.38)';x.shadowBlur=Math.round(fs*0.45);x.shadowOffsetY=Math.round(fs*0.08);
+    x.lineWidth=Math.max(2,Math.round(fs*0.13));x.strokeStyle='rgba(255,255,255,.92)';x.strokeText('CONS',tx,ty);x.shadowColor='transparent';x.fillStyle='#ff1b8d';x.fillText('CONS',tx,ty);
+    c.toBlob(function(b){if(!b){window.open(url,'_blank');toast('เปิดรูปต้นฉบับแทน');return;}var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='CONS_'+Date.now()+'.png';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1500);toast('บันทึกแล้ว ✓ ติดลายน้ำมุมขวาล่าง');},'image/png');
+  }catch(err){window.open(url,'_blank');toast('เปิดรูปต้นฉบับแทน (ติดลายน้ำไม่ได้)');}};
+  img.onerror=function(){window.open(url,'_blank');toast('เปิดรูปต้นฉบับแทน');};img.src=url;}
+function studioDownloadStock(id){var e=studioStock().find(function(x){return x.id===id;});if(e&&e.type==='image'&&e.url)studioDownloadWM(e.url);else toast('บันทึกได้เฉพาะรูป');}
 function applyPreset(i){var p=STU_PRESETS[i][1];if(!state.studio)state.studio={};Object.keys(p).forEach(k=>state.studio[k]=p[k]);if(state.studio.result)studioCompute();render('ai');toast('ใช้ Preset: '+STU_PRESETS[i][0]+' ✓');}
 function onStudioRef(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(){var img=new Image();img.onload=function(){var c=document.createElement('canvas'),s=560,sc=Math.min(1,s/Math.max(img.width,img.height));c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);state.studio.ref=c.toDataURL('image/jpeg',0.82);persist();render('ai');};img.src=r.result;};r.readAsDataURL(f);e.target.value='';}
 function sld(a){var k=a[0],lab=a[1],mn=a[2],mx=a[3],df=a[4],suf=a[5]||'';var v=studioVal(k,df);return `<div class="sldrow"><div class="sldlab"><span>${lab}</span><span id="sv-${k}" class="sldval">${v}${suf}</span></div><input type="range" class="sld" min="${mn}" max="${mx}" value="${v}" oninput="studioSet('${k}','${suf}',this.value)"></div>`;}
@@ -1693,7 +1711,7 @@ var STU_ICON={Realism:'camera',Creativity:'palette',Luxury:'gem',Minimal:'square
  VDuration:'clock',VScenes:'film',CutSpeed:'scissors',CamSpeed:'run',MotionSmooth:'feather',Transition:'shuffle',
  DollyIn:'zoomin',DollyOut:'zoomout',PanLR:'arrowsLR',TiltUD:'arrowsUD',Orbit:'orbit',Walkthrough:'walk',Drone:'drone',Handheld:'phone',
  VCinematic:'film',LuxCommercial:'gem',SocialViral:'flame',PeopleAct:'people',MotionBlur:'wave',Weather:'rain',LightAnim:'sparkle',Crowd:'people'};
-var STU_DEFON={Realism:1,Buildable:1,Cleanliness:1,Modern:1,MinimalS:1,Wood:1,Laminate:1,Warm:1,Natural:1,Indirect:1,LensRealism:1,Vertical:1,Composition:1,KeepQuality:1,Walkthrough:1,VCinematic:1};
+var STU_DEFON={};  /* user เริ่มใหม่ = ไม่ติ๊กอะไรเลย */
 function studioEnsureDefaults(){if(!state.studio)state.studio={};var all=[STU_QUALITY,STU_STYLE,STU_MATERIAL,STU_LIGHT,STU_CAMERA,STU_BUDGET,STU_VTIME,STU_VCAM,STU_VMOOD];all.forEach(arr=>arr.forEach(a=>{if(state.studio[a[0]]===undefined)state.studio[a[0]]=STU_DEFON[a[0]]?100:0;}));}
 function studioOn(k){return ((state.studio||{})[k]||0)>0;}
 function studioToggle(k,el){var on=el.classList.toggle('on');if(!state.studio)state.studio={};state.studio[k]=on?100:0;persist();}
@@ -1718,10 +1736,18 @@ function studioImagePrompt(){var st=state.studio||{},on=function(k){return (st[k
   return p;}
 async function studioGenImage(prompt,hires){
   if(!hires)studioImgPromptUsed=prompt;
-  var res=await fetch('/api/image',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:prompt,hires:!!hires})});
-  var data=await res.json();
-  if(!res.ok||!data.image)throw new Error(data.error||('HTTP '+res.status));
-  return 'data:'+(data.mime||'image/png')+';base64,'+data.image;}
+  try{
+    var res=await fetch('/api/image',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:prompt,ratio:studioRatio()})});
+    var data=await res.json();
+    if(res.ok&&data.image)return 'data:'+(data.mime||'image/png')+';base64,'+data.image;
+    throw new Error(data.error||('HTTP '+res.status));
+  }catch(e){
+    var seed=Math.floor(Math.random()*1e6);if(!hires)studioImgSeed=seed;
+    var wh=studioRatioWH(false);
+    var url='https://image.pollinations.ai/prompt/'+encodeURIComponent(String(prompt).slice(0,1200))+'?width='+wh[0]+'&height='+wh[1]+'&nologo=true&seed='+seed+'&model=flux';
+    await new Promise(function(rs,rj){var im=new Image();im.onload=function(){rs();};im.onerror=function(){rj(new Error('โหลดรูปไม่ได้'));};im.src=url;setTimeout(function(){rj(new Error('หมดเวลา'));},60000);});
+    return url;
+  }}
 function studioStyleWords(){var st=state.studio||{},on=function(k){return (st[k]||0)>0;};
   var sM={Modern:'modern',MinimalS:'minimalist',LuxuryS:'luxury',Japandi:'japandi',WabiSabi:'wabi-sabi',Brutalist:'brutalist',Organic:'organic',Futuristic:'futuristic',Classic:'classic',ThaiContemp:'thai contemporary',KoreanSoft:'soft korean',Industrial:'industrial',HotelMood:'hotel mood',Retail:'retail'};
   var mM={Wood:'wood',Stone:'stone',Metal:'black metal',Glass:'glass',Fabric:'fabric',Concrete:'polished concrete',Marble:'marble',Laminate:'laminate'};
@@ -1763,7 +1789,7 @@ function renderStockModal(){var b=document.getElementById('stockBody');if(!b)ret
   if(!e){b.innerHTML='<div style="color:var(--ink-soft);">ไม่พบรายการ</div>';return;}
   var media=e.type==='video'?`<div style="aspect-ratio:3/2;border-radius:var(--r-md);display:grid;place-items:center;background:linear-gradient(135deg,#1a1d33,#3a2350);color:#fff;"><div style="text-align:center;">${lic('video')}<div style="font-size:12px;margin-top:6px;">วิดีโอ (เดโม — ยังไม่มีไฟล์จริง)</div></div></div>`:(e.url?`<img src="${e.url}" style="width:100%;border-radius:var(--r-md);display:block;">`:'<div style="color:var(--ink-soft);">ไม่มีรูป</div>');
   var d=new Date(e.date),ds=isNaN(d.getTime())?'':d.toLocaleString('th-TH');
-  b.innerHTML=media+`<div style="font-size:12px;color:var(--ink-soft);margin-top:10px;line-height:1.5;">${e.room?'<b>'+escHtml(e.room)+'</b> · ':''}${ds}</div>`+(e.prompt?`<div style="font-size:11px;color:var(--ink-soft);margin-top:4px;max-height:64px;overflow:auto;">${escHtml(e.prompt)}</div>`:'')+`<div style="display:flex;gap:8px;margin-top:14px;">`+((e.type==='image'&&e.url)?`<a class="btn" style="flex:1;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px;" href="${e.url}" target="_blank" rel="noopener" download><span class="sec-ic" style="margin:0;">${lic('download')}</span>เปิด / บันทึก</a><button class="btn" style="flex:1;" onclick="useStockAsRef(${e.id})">ใช้เป็นภาพอ้างอิง</button>`:'')+`<button class="btn" style="flex:0 0 auto;" onclick="delStockItem(${e.id})">${lic('trash')}</button></div>`;}
+  b.innerHTML=media+`<div style="font-size:12px;color:var(--ink-soft);margin-top:10px;line-height:1.5;">${e.room?'<b>'+escHtml(e.room)+'</b> · ':''}${ds}</div>`+(e.prompt?`<div style="font-size:11px;color:var(--ink-soft);margin-top:4px;max-height:64px;overflow:auto;">${escHtml(e.prompt)}</div>`:'')+`<div style="display:flex;gap:8px;margin-top:14px;">`+((e.type==='image'&&e.url)?`<button class="btn" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;" onclick="studioDownloadStock(${e.id})"><span class="sec-ic" style="margin:0;">${lic('download')}</span>บันทึก (ลายน้ำ)</button><button class="btn" style="flex:1;" onclick="useStockAsRef(${e.id})">ใช้เป็นภาพอ้างอิง</button>`:'')+`<button class="btn" style="flex:0 0 auto;" onclick="delStockItem(${e.id})">${lic('trash')}</button></div>`;}
 function delStockItem(id){state.stock=studioStock().filter(function(x){return x.id!==id;});persist();closeModal('stockModal');render('ai');toast('ลบจากคลังแล้ว');}
 function useStockAsRef(id){var e=studioStock().find(function(x){return x.id===id;});if(!e||e.type!=='image'||!e.url){toast('ใช้ได้เฉพาะรูป');return;}if(!state.studio)state.studio={};closeModal('stockModal');aiTab='design';toast('กำลังตั้งเป็นภาพอ้างอิง…');
   fetch(e.url).then(function(r){return r.blob();}).then(function(bl){var fr=new FileReader();fr.onload=function(){state.studio.ref=fr.result;render('ai');toast('ตั้งเป็นภาพอ้างอิงแล้ว ✓');};fr.readAsDataURL(bl);}).catch(function(){state.studio.ref=e.url;render('ai');toast('ตั้งเป็นภาพอ้างอิง (แสดงผลเท่านั้น)');});}
@@ -1772,7 +1798,11 @@ function studioGenerate(){var st=state.studio;st.analyzing=true;st.upscaled=fals
   toast('AI กำลังออกแบบ + ถอดราคา…');
   studioAnalyze().then(function(an){return studioGenImage(an.imagePrompt).then(function(url){studioImgUrl=url;studioBuildResult(an);st.generated=true;studioPushStock('image',url,{room:st.room,prompt:(an.imagePrompt||st.prompt||'')});st.analyzing=false;render('ai');toast('เจนภาพ + ถอด BOQ สำเร็จ ✓');});}).catch(function(e){
     studioGenImage(studioImagePrompt()).then(function(url){studioImgUrl=url;st.generated=true;studioCompute();studioPushStock('image',url,{room:st.room,prompt:st.prompt||''});st.analyzing=false;render('ai');toast('ใช้สูตรประเมินสำรอง — '+(e&&e.message||''));}).catch(function(){studioImgUrl=null;st.generated=true;studioCompute();st.analyzing=false;render('ai');toast('เจนภาพ/วิเคราะห์ไม่ได้ — แสดงตัวอย่างจำลอง');});});}
-function studioUpscale(){var st=state.studio;if(!st||!st.generated||!studioImgPromptUsed){toast('เจนภาพก่อน');return;}if(st.upscaled){toast('เป็นความละเอียดสูงแล้ว');return;}st.analyzing=true;render('ai');toast('กำลังอัพสเกลความละเอียดสูง…');studioGenImage(studioImgPromptUsed,true).then(function(url){studioImgUrl=url;st.upscaled=true;var _t=studioStock()[0];if(_t&&_t.type==='image')_t.url=url;persist();st.analyzing=false;render('ai');toast('อัพสเกล 2K แล้ว ✓');}).catch(function(){st.analyzing=false;render('ai');toast('อัพสเกลไม่สำเร็จ — ลองใหม่');});}
+function studioUpscale(){var st=state.studio;if(!st||!st.generated||!studioImgUrl){toast('เจนภาพก่อน');return;}if(st.upscaled){toast('คมชัดสูงแล้ว');return;}st.analyzing=true;render('ai');toast('กำลังเพิ่มความคมชัด (ภาพเดิม 100%)…');
+  var img=new Image();img.crossOrigin='anonymous';
+  img.onload=function(){try{var w=img.naturalWidth||1024,h=img.naturalHeight||1024,tw=Math.min(w*2,2560),th=Math.round(h*(tw/w));var c=document.createElement('canvas');c.width=tw;c.height=th;var x=c.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(img,0,0,tw,th);var durl=c.toDataURL('image/png');studioImgUrl=durl;st.upscaled=true;var t0=studioStock()[0];if(t0&&t0.type==='image')t0.url=durl;persist();st.analyzing=false;render('ai');toast('เพิ่มความคมชัดแล้ว ✓ ภาพเดิมไม่เปลี่ยนมุม');}catch(err){st.analyzing=false;st.upscaled=false;render('ai');toast('ทำไม่ได้ (รูปข้ามโดเมน) — กดเซฟรูปยังได้ปกติ');}};
+  img.onerror=function(){st.analyzing=false;st.upscaled=false;render('ai');toast('โหลดรูปไม่ได้');};
+  img.src=studioImgUrl;}
 function studioCompute(){var g=studioVal,area=Math.max(8,Number((state.studio||{}).area)||100);
   var lux=g('Luxury',60),prem=g('Premium',45),grade=g('MaterialGrade',50),marble=g('Marble',20),stone=g('Stone',35),finish=g('FinishQuality',50),comp=g('Complexity',40),wood=g('Wood',55),texture=g('Texture',40),indirect=g('Indirect',50),glass=g('Glass',40),budget=g('Budget',50),build=g('Buildable',75),spot=g('Spotlight',40),reduce=g('ReduceCost',40);
   var matF=1+(lux/100)*0.5+(prem/100)*0.6+(grade/100)*0.5+(marble/100)*0.45+(stone/100)*0.3-(reduce/100)*0.35;
@@ -1812,12 +1842,12 @@ function studioToBoq(){var r=state.studio.result;if(!r||!r.items.length){toast('
   state.boqDocs.push({id:id,clientId:null,job:'งานจาก AI Studio #'+n,docNo:'BOQ-2026-'+String(n).padStart(3,'0'),date:new Date().toISOString().slice(0,10),version:'1.0',type:(state.studio.room||''),site:'',note:'สร้างจาก AI Design Studio',vatPct:Number(state.studio.vat!=null?state.studio.vat:7),whtPct:Number(state.studio.wht!=null?state.studio.wht:3),catColors:{'งานบิวท์อิน':'#7b5cff','งานไฟ':'#ff9f1c'},items:items});
   saveAll();go('boq');openBoqDoc(id);toast('แปลงเป็น BOQ แล้ว ✓');}
 function aiDesignBody(){var st=state.studio||(state.studio={}),mode=st.mode||'image',r=st.result;studioEnsureDefaults();
-  var modeT=`<div style="display:flex;gap:8px;margin-bottom:12px;"><button class="chip iconly ${mode==='image'?'on':''}" title="AI Image" onclick="studioSetMode('image')">${lic('image')}</button><button class="chip iconly ${mode==='video'?'on':''}" title="AI Video" onclick="studioSetMode('video')">${lic('video')}</button></div>`;
+  var modeT=`<div style="display:flex;gap:8px;margin-bottom:12px;align-items:center;"><button class="chip iconly ${mode==='image'?'on':''}" title="AI Image" onclick="studioSetMode('image')">${lic('image')}</button><button class="chip iconly ${mode==='video'?'on':''}" title="AI Video" onclick="studioSetMode('video')">${lic('video')}</button><div style="flex:1;"></div><button class="chip iconly" title="ล้างค่าทั้งหมด / เริ่มใหม่" onclick="studioReset()">${lic('broom')}</button></div>`;
   var presets='';
   var rooms=mode==='image'?STU_ROOMS:STU_VTYPES;
   var roomSel=`<div class="field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h10"/></svg><select onchange="studioField('room',this.value)">${rooms.map(rm=>`<option ${st.room===rm?'selected':''}>${rm}</option>`).join('')}</select></div>`;
   var areaIn=`<div class="field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3h18v18H3zM3 9h18M9 3v18"/></svg><input inputmode="numeric" placeholder="พื้นที่ใช้สอย (ตร.ม.)" value="${st.area||''}" oninput="if(!state.studio)state.studio={};state.studio.area=this.value;persist();"></div>`;
-  var promptIn=`<div class="field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg><input placeholder="พิมพ์คอนเซปต์ (ไม่บังคับ) เช่น 'คาเฟ่มินิมอลโทนอุ่น'" value="${attr(st.prompt)}" onchange="studioField('prompt',this.value)"></div>`;
+  var promptIn=`<div class="field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg><input placeholder="พิมพ์คอนเซปต์ / สิ่งที่อยากได้ เช่น 'ห้องนอนมินิมอลโทนอุ่น 25 ตร.ม.'" value="${attr(st.prompt)}" oninput="if(!state.studio)state.studio={};state.studio.prompt=this.value;persist();"></div>`;
   var refIcon=`<button class="chip iconly ${st.ref?'on':''}" title="${st.ref?'เปลี่ยนภาพอ้างอิง':'อัปโหลดภาพหน้างาน / แปลน / reference'}" onclick="document.getElementById('stuRefInput').click()">${st.ref?`<span style="width:24px;height:24px;border-radius:6px;background-image:url('${st.ref}');background-size:cover;background-position:center;display:block;"></span>`:lic('upload')}</button>`;
   var genLabel=st.analyzing?'กำลังสร้าง…':(mode==='video'?'เจนวิดีโอ':'เจนภาพ');
   var tagsOverlay='';
@@ -1826,13 +1856,14 @@ function aiDesignBody(){var st=state.studio||(state.studio={}),mode=st.mode||'im
     ?`<div class="consload"><svg class="conslogo fast" viewBox="0 0 300 140"><text class="cl-cons" x="150" y="86" text-anchor="middle">CONS</text><circle class="cl-eye" cx="128" cy="62" r="5"/><ellipse class="cl-eye cl-blink" cx="158" cy="62" rx="5" ry="5"/><path class="cl-smile" d="M122 98q21.5 17 43 0"/></svg></div>`
     :`<div style="position:relative;text-align:center;color:var(--ink-soft);font-size:13px;">${st.generated?(mode==='video'?'วิดีโอ '+(studioVal('VDuration',15))+'s'+(st.upscaled?' · 2K':'')+' (เดโม)':(studioImgUrl?'':'ภาพที่เจน'+(st.upscaled?' · 2K':'')+' (เดโม)')):'กดปุ่มด้านล่างเพื่อเริ่มสร้าง'}</div>`;
   var wm=st.generated?`${st.upscaled?'<div style="position:absolute;top:10px;left:10px;background:linear-gradient(135deg,var(--pink-hi),var(--pink));color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:8px;letter-spacing:.5px;box-shadow:0 4px 12px var(--pink-glow);">2K</div>':''}<div class="genwm">${logoHTML()}</div>`:'';
-  var preview=`<div class="np-in" style="aspect-ratio:3/2;border-radius:var(--r-md);display:grid;place-items:center;margin-bottom:10px;overflow:hidden;position:relative;">
+  var arCss=mode==='video'?'16 / 9':studioRatio().replace(':',' / ');
+  var preview=`<div id="stuPrev" class="np-in" style="aspect-ratio:${arCss};max-height:58vh;border-radius:var(--r-md);display:grid;place-items:center;margin-bottom:10px;overflow:hidden;position:relative;">
      <div style="position:absolute;inset:0;background:${st.generated?'linear-gradient(135deg,#ffd6ea,#ffe9d6 40%,#e7ecff)':'linear-gradient(135deg,var(--bg),var(--surface))'};"></div>
      ${st.ref&&!st.generated&&!st.analyzing?`<div style="position:absolute;inset:0;background-image:url('${st.ref}');background-size:cover;background-position:center;opacity:.5;"></div>`:''}
-     ${studioImgUrl&&!st.analyzing&&mode==='image'?`<img src="${studioImgUrl}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;">`:''}
+     ${studioImgUrl&&!st.analyzing&&mode==='image'?`<img src="${studioImgUrl}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;">`:''}
      ${center}${tagsOverlay}${wm}</div>`;
   var genInner=st.analyzing?'<span class="btnspin"></span>':lic('sparkle');
-  var genRow=`<div style="display:flex;gap:9px;margin-bottom:14px;"><button class="btn primary iconly" title="${mode==='video'?'เจนวิดีโอ':'เจนภาพ'}" onclick="studioGenerate()">${genInner}</button>${refIcon}${st.generated?`<button class="chip iconly ${st.upscaled?'on':''}" title="อัพสเกลเป็น 4K" onclick="studioUpscale()">${lic('upscale')}</button><button class="chip iconly ${st.showTags?'on':''}" title="ป้ายราคา" onclick="toggleStudioTags()">${lic('tag')}</button>`:''}</div>`;
+  var genRow=`<div style="display:flex;gap:9px;margin-bottom:14px;"><button class="btn primary iconly" title="${mode==='video'?'เจนวิดีโอ':'เจนภาพ'}" onclick="studioGenerate()">${genInner}</button>${refIcon}${st.generated?`<button class="chip iconly ${st.upscaled?'on':''}" title="เพิ่มความคมชัด (ภาพเดิม 100%)" onclick="studioUpscale()">${lic('upscale')}</button><button class="chip iconly ${st.showTags?'on':''}" title="ป้ายราคา" onclick="toggleStudioTags()">${lic('tag')}</button>${mode==='image'&&studioImgUrl?`<button class="chip iconly" title="บันทึกรูป (ติดลายน้ำ)" onclick="studioDownloadWM(studioImgUrl)">${lic('download')}</button>`:''}`:''}</div>`;
   var sliders;
   if(mode==='image'){sliders=acc('star','คุณภาพภาพ',STU_QUALITY,true)+acc('gem','สไตล์',STU_STYLE)+acc('wood','วัสดุ',STU_MATERIAL)+acc('bulb','แสง',STU_LIGHT)+acc('camera','กล้อง / มุมมอง',STU_CAMERA)+studioBudgetAcc();}
   else{sliders=acc('clock','เวลา / การตัดต่อ',STU_VTIME,true)+acc('video','กล้องวิดีโอ',STU_VCAM)+acc('film','บรรยากาศวิดีโอ',STU_VMOOD);}
@@ -1855,7 +1886,8 @@ function aiDesignBody(){var st=state.studio||(state.studio={}),mode=st.mode||'im
       <div class="np" style="padding:12px 14px;font-size:12.5px;line-height:1.7;color:var(--ink);">${r.alts.map(x=>'• '+x).join('<br>')}</div>
       <div style="font-size:11px;color:var(--ink-soft);margin-top:12px;text-align:center;line-height:1.5;"><span class="sec-ic">${lic('warn')}</span>ราคาประเมินจาก AI (เดโม) — ต้องตรวจสอบหน้างานจริง / supplier อีกครั้ง</div>`;
   }
-  return modeT+preview+genRow+roomSel+areaIn+promptIn+
+  var ratioRow=mode==='image'?`<div style="display:flex;gap:7px;margin-bottom:10px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px;">`+STU_RATIOS.map(function(rr){var onr=studioRatio()===rr[0];var bw=rr[1]>=rr[2]?15:Math.round(15*rr[1]/rr[2]);var bh=rr[2]>=rr[1]?11:Math.round(11*rr[2]/rr[1]);return `<button class="chip${onr?' on':''}" data-ratio="${rr[0]}" style="flex:0 0 auto;padding:7px 11px;font-size:12px;font-weight:700;" onclick="studioSetRatio('${rr[0]}')"><span style="display:inline-block;width:${bw}px;height:${bh}px;border:2px solid currentColor;border-radius:2px;vertical-align:middle;margin-right:5px;"></span>${rr[0]}</button>`;}).join('')+`</div>`:'';
+  return modeT+ratioRow+preview+genRow+promptIn+
     `<div style="font-size:11px;font-weight:600;color:var(--ink-soft);margin:6px 2px 8px;display:flex;align-items:center;gap:5px;"><span class="acc-ic sm">${lic('sparkle')}</span>เลือกสิ่งที่ต้องการ — แตะไอคอนให้ติด (ว้าว = เลือกแล้ว)</div>`+sliders+out+
     `<input id="stuRefInput" type="file" accept="image/*" style="display:none" onchange="onStudioRef(event)">`;
 }
