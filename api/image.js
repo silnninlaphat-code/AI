@@ -9,22 +9,24 @@ module.exports = async (req, res) => {
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
     let prompt = body.prompt;
     if (!prompt || !String(prompt).trim()) return res.status(400).json({ error: 'no prompt' });
-    prompt = String(prompt).slice(0, 2000);
+    prompt = String(prompt).slice(0, 4000);
     const ar = (body.ratio || '4:3');
     prompt = prompt + '. Aspect ratio ' + ar + ', composition framed for ' + ar + '.';
+    const _parts = [{ text: prompt }];
+    if (body.refImage) { _parts.push({ inline_data: { mime_type: (body.refMime || 'image/jpeg'), data: body.refImage } }); }
 
     const key = process.env.GOOGLE_API_KEY;
     if (!key) return res.status(500).json({ error: 'ยังไม่ได้ตั้ง GOOGLE_API_KEY ใน Vercel' });
 
-    const MODEL = 'gemini-2.5-flash-image'; // เปลี่ยนได้ เช่น 'gemini-3.1-flash-image-preview'
+    const MODEL = 'gemini-3.1-flash-image-preview'; // Nano Banana 2 (4K, คุมสัดส่วนได้, paid)
     const r = await fetch(
       'https://generativelanguage.googleapis.com/v1beta/models/' + MODEL + ':generateContent',
       {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
         body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: prompt }] }],
-          generationConfig: { responseModalities: ['TEXT', 'IMAGE'] }
+          contents: [{ role: 'user', parts: _parts }],
+          generationConfig: { responseModalities: ['TEXT', 'IMAGE'], imageConfig: { aspectRatio: ar } }
         })
       }
     );
